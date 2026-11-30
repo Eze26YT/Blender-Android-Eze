@@ -1,0 +1,13 @@
+name: Blender Android - Initial Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check official Android branch
+        run: |
+          echo "Checking official Blender Android branch..."
+          git ls-remote https://projects.blender.org/blender/blender.git refs/heads/android
