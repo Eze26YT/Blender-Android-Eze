@@ -52,6 +52,24 @@ jobs:
           cd blender-src
           git log -1 --format='Official Blender commit: %H%nDate: %cs%nSubject: %s'
 
+      - name: Download official Blender Git LFS files
+        working-directory: blender-src
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs install --skip-repo
+          git lfs pull
+          echo "=== Verify startup.blend ==="
+          test -s "$(git rev-parse --show-toplevel)/release/datafiles/startup.blend" || {
+            echo "startup.blend is missing or empty"
+            exit 1
+          }
+          if head -c 120 release/datafiles/startup.blend | grep -q "git-lfs.github.com/spec"; then
+            echo "ERROR: startup.blend is still an LFS pointer"
+            exit 1
+          fi
+          ls -lh release/datafiles/startup.blend
+
       - name: Fetch official host and Android libraries directly
         working-directory: blender-src
         shell: bash
