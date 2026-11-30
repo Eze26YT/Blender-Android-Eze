@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make android arm64 release ninja ccache NPROCS=2
+          make android release ninja ccache NPROCS=2
 
       - name: Build Android APK with official Gradle project
         working-directory: blender-src
