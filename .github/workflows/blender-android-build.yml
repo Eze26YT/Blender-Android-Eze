@@ -52,6 +52,26 @@ jobs:
           cd blender-src
           git log -1 --format='Official Blender commit: %H%nDate: %cs%nSubject: %s'
 
+      - name: Apply Android Clang dependent-template compatibility fix
+        working-directory: blender-src
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("source/blender/blenlib/intern/kdtree.cc")
+          source = path.read_text()
+          old = "this->allocator->allocate_array<Node>(batch_size)"
+          new = "this->allocator->template allocate_array<Node>(batch_size)"
+          if new in source:
+              print("Compatibility fix already present")
+          elif old in source:
+              path.write_text(source.replace(old, new, 1))
+              print("Applied one-token Android Clang compatibility fix")
+          else:
+              raise SystemExit("Expected kdtree.cc source line was not found; refusing to modify source")
+          PY
+
       - name: Download official Blender Git LFS files
         working-directory: blender-src
         shell: bash
