@@ -14,7 +14,9 @@ jobs:
           export GIT_LFS_SKIP_SMUDGE=1
           git clone --depth 1 --filter=blob:none --sparse --branch android https://github.com/blender/blender.git blender-src
           cd blender-src
-          git sparse-checkout set GNUmakefile CMakeLists.txt .gitmodules release/android build_files/cmake/platform
+          # GNUmakefile and CMakeLists.txt are files, not directories.
+          # --skip-checks allows these file paths in cone-mode sparse checkout.
+          git sparse-checkout set --skip-checks GNUmakefile CMakeLists.txt .gitmodules release/android build_files/cmake/platform
           echo "=== OFFICIAL SOURCE ==="
           git remote get-url origin
           git log -1 --format='%H%n%cs%n%s'
@@ -39,6 +41,6 @@ jobs:
           echo "=== ANDROID SDK PACKAGES ==="
           sdkmanager --list_installed 2>/dev/null | head -100 || true
           echo "=== AVAILABLE NDKS ==="
-          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort
           echo "=== GRADLE ==="
-          (gradle --version | head -12) 2>/dev/null || echo "System Gradle is not installed; Blender's wrapper will be checked in source.";
+          (gradle --version | head -12) 2>/dev/null || echo "System Gradle is not installed; Blender's wrapper will be checked in source."
