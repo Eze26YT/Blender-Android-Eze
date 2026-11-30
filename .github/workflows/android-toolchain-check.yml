@@ -30,4 +30,4 @@ jobs:
           find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
       - name: Verify official Blender Android branch exists
         run: |
-          git ls-remote https://projects.blender.org/blender/blender.git refs/heads/android
+          git ls-remote https://github.com/blender/blender.git refs/heads/android
