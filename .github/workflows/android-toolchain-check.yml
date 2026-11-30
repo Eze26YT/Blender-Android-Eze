@@ -1,0 +1,33 @@
+name: Blender Android - Toolchain Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect Android NDK
+        shell: bash
+        run: |
+          set -e
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_HOME}/ndk/27.3.13750724}"
+          echo "NDK_PATH=$NDK"
+          test -f "$NDK/source.properties"
+          grep -E 'Pkg.Desc|Pkg.Revision' "$NDK/source.properties"
+          echo '=== NDK CLANG ==='
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version
+          echo '=== TARGETS ==='
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --print-target-triple
+      - name: List installed Android SDK packages
+        shell: bash
+        run: |
+          echo '=== SDK PLATFORMS ==='
+          find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+          echo '=== SDK BUILD TOOLS ==='
+          find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+          echo '=== NDK VERSIONS ==='
+          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+      - name: Verify official Blender Android branch exists
+        run: |
+          git ls-remote https://projects.blender.org/blender/blender.git refs/heads/android
