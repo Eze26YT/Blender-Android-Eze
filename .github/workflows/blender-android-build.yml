@@ -46,6 +46,22 @@ jobs:
           cmake --version
           ninja --version
 
+      - name: Update Vulkan headers for Blender Android extensions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
+          VULKAN_INCLUDE="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/vulkan"
+          test -d "$VULKAN_INCLUDE"
+          echo "=== Upstream Vulkan headers ==="
+          grep -E 'VK_HEADER_VERSION ' vulkan-headers/include/vulkan/vulkan_core.h | head -n 1
+          echo "=== Replacing NDK Vulkan header set with current Khronos headers ==="
+          rm -rf "$VULKAN_INCLUDE"
+          cp -a vulkan-headers/include/vulkan "$VULKAN_INCLUDE"
+          test -f "$VULKAN_INCLUDE/vulkan_core.h"
+          grep -q "VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME" "$VULKAN_INCLUDE/vulkan_core.h"
+          echo "Khronos Vulkan headers updated and verified"
+
       - name: Clone official Blender Android branch
         run: |
           git clone --depth 1 --filter=blob:none --branch android https://github.com/blender/blender.git blender-src
