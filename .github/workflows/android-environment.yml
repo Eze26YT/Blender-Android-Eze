@@ -1,0 +1,33 @@
+name: Android Build Environment Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  environment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect runner resources
+        run: |
+          echo '=== DISK ==='
+          df -h /
+          echo '=== MEMORY ==='
+          free -h
+          echo '=== CPU ==='
+          nproc
+      - name: Check build tools
+        run: |
+          echo '=== JAVA ==='
+          java -version
+          echo '=== CMAKE ==='
+          cmake --version
+          echo '=== NINJA ==='
+          ninja --version
+          echo '=== PYTHON ==='
+          python3 --version
+      - name: Check Android SDK and NDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-not set}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-not set}"
+          if [ -n "${ANDROID_HOME:-}" ]; then ls -la "$ANDROID_HOME" | head -40; fi
+          if [ -n "${ANDROID_NDK_HOME:-}" ]; then echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"; fi
