@@ -41,6 +41,6 @@ jobs:
           echo "=== ANDROID SDK PACKAGES ==="
           sdkmanager --list_installed 2>/dev/null | head -100 || true
           echo "=== AVAILABLE NDKS ==="
-          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort
+          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
           echo "=== GRADLE ==="
           (gradle --version | head -12) 2>/dev/null || echo "System Gradle is not installed; Blender's wrapper will be checked in source."
