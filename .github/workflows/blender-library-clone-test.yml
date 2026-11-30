@@ -1,0 +1,48 @@
+name: Blender Official Library Clone Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  clone-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install --skip-repo
+
+      - name: Clone official Linux x64 library repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://projects.blender.org/blender/lib-linux_x64.git test-linux-x64
+          cd test-linux-x64
+          echo "Linux library commit:"
+          git rev-parse HEAD
+          echo "Linux LFS tracked objects:"
+          git lfs ls-files | wc -l
+          echo "Checking LFS object availability without downloading:"
+          git lfs fetch --dry-run origin
+
+      - name: Clone official Android ARM64 library repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://projects.blender.org/blender/lib-android_arm64.git test-android-arm64
+          cd test-android-arm64
+          echo "Android library commit:"
+          git rev-parse HEAD
+          echo "Android LFS tracked objects:"
+          git lfs ls-files | wc -l
+          echo "Checking LFS object availability without downloading:"
+          git lfs fetch --dry-run origin
+
+      - name: Report repository sizes without LFS downloads
+        if: always()
+        run: |
+          du -sh test-linux-x64 test-android-arm64 2>/dev/null || true
