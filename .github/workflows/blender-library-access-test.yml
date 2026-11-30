@@ -1,0 +1,52 @@
+name: Blender Official Library Access Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check official Blender library endpoints
+        shell: bash
+        run: |
+          set +e
+          test_repo() {
+            label="$1"
+            url="$2"
+            echo
+            echo "===== $label ====="
+            echo "URL: $url"
+            git ls-remote "$url" HEAD
+            code=$?
+            echo "git ls-remote exit code: $code"
+          }
+
+          test_repo "Projects Blender - Linux x64 libraries" "https://projects.blender.org/blender/lib-linux_x64.git"
+          test_repo "Projects Blender - Android ARM64 libraries" "https://projects.blender.org/blender/lib-android_arm64.git"
+          test_repo "Git Blender - Android ARM64 libraries (historical official URL)" "https://git.blender.org/blender/lib-android_arm64.git"
+          test_repo "Git Blender - Android ARM64 libraries (Brainzman historical path)" "https://git.blender.org/Brainzman/lib-android_arm64.git"
+
+      - name: Check official Git LFS service response
+        shell: bash
+        run: |
+          set +e
+          for url in \
+            "https://projects.blender.org/blender/lib-linux_x64.git/info/lfs/objects/batch" \
+            "https://projects.blender.org/blender/lib-android_arm64.git/info/lfs/objects/batch"
+          do
+            echo
+            echo "===== Git LFS endpoint: $url ====="
+            curl -sS -o /tmp/lfs-response.txt -w "HTTP status: %{http_code}\n" -X POST \
+              -H "Accept: application/vnd.git-lfs+json" \
+              -H "Content-Type: application/vnd.git-lfs+json" \
+              --data '{"operation":"download","transfers":["basic"],"objects":[]}' "$url"
+            head -c 500 /tmp/lfs-response.txt
+            echo
+          done
+
+      - name: Report test completion
+        if: always()
+        run: |
+          echo "Endpoint tests completed. Review the individual HTTP and git exit codes above."
