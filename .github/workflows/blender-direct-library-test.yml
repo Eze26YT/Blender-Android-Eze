@@ -1,0 +1,61 @@
+name: Blender Android - Direct Library Download Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install --skip-repo
+
+      - name: Clone official Blender Android branch
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --branch android https://github.com/blender/blender.git blender-src
+          cd blender-src
+          echo "Official Blender commit:"
+          git rev-parse HEAD
+          echo "Android library gitlink:"
+          git ls-tree HEAD lib/android_arm64
+
+      - name: Clone Android library directly at Blender-pinned commit
+        shell: bash
+        working-directory: blender-src
+        run: |
+          set -euo pipefail
+          LIB_SHA="$(git ls-tree HEAD lib/android_arm64 | awk '{print $3}')"
+          if [[ -z "$LIB_SHA" ]]; then
+            echo "Could not read lib/android_arm64 gitlink from Blender"
+            exit 1
+          fi
+          echo "Blender requires Android library commit: $LIB_SHA"
+          git clone --no-checkout --filter=blob:none https://projects.blender.org/blender/lib-android_arm64.git lib/android_arm64
+          git -C lib/android_arm64 checkout --detach "$LIB_SHA"
+          echo "Checked out library commit:"
+          git -C lib/android_arm64 rev-parse HEAD
+          echo "LFS pointer count:"
+          git -C lib/android_arm64 lfs ls-files | wc -l
+
+      - name: Download Android library LFS objects
+        shell: bash
+        working-directory: blender-src
+        run: |
+          set -euo pipefail
+          git -C lib/android_arm64 lfs pull
+          echo "=== ANDROID LIBRARY SIZE ==="
+          du -sh lib/android_arm64
+          echo "=== LFS FILES STILL POINTERS ==="
+          git -C lib/android_arm64 lfs ls-files --name-only | while IFS= read -r file; do
+            if head -c 120 "lib/android_arm64/$file" | grep -q "git-lfs.github.com/spec"; then
+              echo "STILL A POINTER: $file"
+            fi
+          done
+          echo "Direct clone and LFS download completed."
