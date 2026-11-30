@@ -1,0 +1,44 @@
+name: Blender Android - Official Source Preflight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout official Blender Android branch (metadata only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_LFS_SKIP_SMUDGE=1
+          git clone --depth 1 --filter=blob:none --sparse --branch android https://github.com/blender/blender.git blender-src
+          cd blender-src
+          git sparse-checkout set GNUmakefile CMakeLists.txt .gitmodules release/android build_files/cmake/platform
+          echo "=== OFFICIAL SOURCE ==="
+          git remote get-url origin
+          git log -1 --format='%H%n%cs%n%s'
+          echo "=== SUBMODULES ==="
+          cat .gitmodules || true
+          echo "=== ANDROID GRADLE FILES ==="
+          find release/android -maxdepth 3 -type f \( -name '*.gradle' -o -name '*.properties' -o -name 'gradle-wrapper.properties' \) -print | sort
+          echo "=== ANDROID SDK / NDK / GRADLE REQUIREMENTS IN SOURCE ==="
+          grep -RniE 'compileSdk|minSdk|targetSdk|ndkVersion|ANDROID_NDK|com.android.tools.build:gradle|distributionUrl|gradleVersion' release/android build_files/cmake/platform GNUmakefile CMakeLists.txt 2>/dev/null | head -200 || true
+          echo "=== ANDROID MAKE TARGETS ==="
+          grep -niE 'android|gradle_assemble|gradle_stage' GNUmakefile | head -100 || true
+      - name: Compare runner tools with official requirements
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== JAVA ==="
+          java -version
+          echo "=== CMAKE ==="
+          cmake --version | head -1
+          echo "=== NINJA ==="
+          ninja --version
+          echo "=== ANDROID SDK PACKAGES ==="
+          sdkmanager --list_installed 2>/dev/null | head -100 || true
+          echo "=== AVAILABLE NDKS ==="
+          find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+          echo "=== GRADLE ==="
+          (gradle --version | head -12) 2>/dev/null || echo "System Gradle is not installed; Blender's wrapper will be checked in source.";
