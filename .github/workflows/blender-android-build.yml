@@ -52,19 +52,50 @@ jobs:
           cd blender-src
           git log -1 --format='Official Blender commit: %H%nDate: %cs%nSubject: %s'
 
-      - name: Fetch official host and Android libraries
+      - name: Fetch official host and Android libraries directly
         working-directory: blender-src
         shell: bash
         run: |
           set -euo pipefail
           git lfs install --skip-repo
-          python3 build_files/utils/make_update.py --no-blender --no-lfs-fallback
-          git submodule update --init --progress lib/android_arm64
-          git -C lib/android_arm64 lfs pull
-          echo "=== LIBRARY DIRECTORIES ==="
-          du -sh lib/linux_x64 lib/android_arm64
-          echo "=== ANDROID LIBRARY FILE COUNT ==="
-          find lib/android_arm64 -type f | wc -l
+          mkdir -p lib
+
+          fetch_library() {
+            local path="$1"
+            local url="$2"
+            local name
+            name="$(basename "$path")"
+            local pinned_sha
+            pinned_sha="$(git ls-tree HEAD "$path" | awk '{print $3}')"
+
+            if [[ -z "$pinned_sha" ]]; then
+              echo "Could not read Blender's pinned gitlink for $path"
+              return 1
+            fi
+
+            echo "=== Fetching $path at Blender-pinned commit $pinned_sha ==="
+            git clone --no-checkout --filter=blob:none "$url" "$path"
+            git -C "$path" checkout --detach "$pinned_sha"
+            test "$(git -C "$path" rev-parse HEAD)" = "$pinned_sha"
+            git -C "$path" lfs pull
+            echo "=== $path size ==="
+            du -sh "$path"
+            echo "=== $path LFS pointer verification ==="
+            while IFS= read -r file; do
+              if head -c 120 "$path/$file" | grep -q "git-lfs.github.com/spec"; then
+                echo "ERROR: LFS pointer was not downloaded: $path/$file"
+                return 1
+              fi
+            done < <(git -C "$path" lfs ls-files --name-only)
+            echo "Verified $path"
+          }
+
+          fetch_library "lib/linux_x64" "https://projects.blender.org/blender/lib-linux_x64.git"
+          fetch_library "lib/android_arm64" "https://projects.blender.org/blender/lib-android_arm64.git"
+
+          echo "=== Prepared official Blender library checkouts ==="
+          git -C lib/linux_x64 rev-parse HEAD
+          git -C lib/android_arm64 rev-parse HEAD
 
       - name: Build Blender for Android ARM64
         working-directory: blender-src
