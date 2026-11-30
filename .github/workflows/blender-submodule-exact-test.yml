@@ -1,0 +1,44 @@
+name: Blender Exact Submodule Update Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  submodule-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install --skip-repo
+
+      - name: Clone official Blender Android branch
+        run: |
+          git clone --depth 1 --filter=blob:none --branch android https://github.com/blender/blender.git blender-src
+          cd blender-src
+          git log -1 --format='Blender commit: %H%nSubject: %s'
+          echo "=== SUBMODULE URLS ==="
+          git config -f .gitmodules --get-regexp 'submodule\..*\.url'
+
+      - name: Initialize Linux x64 submodule exactly as Blender does
+        working-directory: blender-src
+        run: |
+          set -euo pipefail
+          git submodule update --init --progress lib/linux_x64
+
+      - name: Initialize Android ARM64 submodule exactly as Blender does
+        working-directory: blender-src
+        run: |
+          set -euo pipefail
+          git submodule update --init --progress lib/android_arm64
+
+      - name: Verify initialized submodule revisions
+        working-directory: blender-src
+        run: |
+          set -euo pipefail
+          git submodule status lib/linux_x64 lib/android_arm64
+          echo "Submodule clone/update test passed. LFS payloads were intentionally not downloaded."
