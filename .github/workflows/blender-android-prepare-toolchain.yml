@@ -1,0 +1,44 @@
+name: Blender Android - Prepare Official Toolchain
+
+on:
+  workflow_dispatch:
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up required Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install official Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== JAVA ==="
+          java -version
+          echo "=== ACCEPT SDK LICENSES ==="
+          yes | sdkmanager --licenses >/dev/null || true
+          echo "=== INSTALL REQUIRED SDK / NDK ==="
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "=== VERIFY INSTALLED PACKAGES ==="
+          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0|ndk;28.2.13676358'
+          echo "=== VERIFY NDK REVISION ==="
+          cat "$ANDROID_HOME/ndk/28.2.13676358/source.properties" | grep 'Pkg.Revision'
+
+      - name: Verify Blender official Gradle wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_LFS_SKIP_SMUDGE=1
+          git clone --depth 1 --filter=blob:none --sparse --branch android https://github.com/blender/blender.git blender-src
+          cd blender-src
+          git sparse-checkout set --skip-checks release/android
+          cd release/android
+          echo "=== OFFICIAL GRADLE WRAPPER CONFIGURATION ==="
+          grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties
+          echo "=== GRADLE WRAPPER VERSION ==="
+          chmod +x ./gradlew
+          ./gradlew --version
